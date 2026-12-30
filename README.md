@@ -4,7 +4,8 @@ Web-based inventory management information system designed for physical stock tr
 
 ## Screenshots
 
-_Screenshots coming soon._
+![Inventory Dashboard](docs/screenshots/dashboard.png)
+![Master Items & FIFO Stock](docs/screenshots/items.png)
 
 ## Features
 
