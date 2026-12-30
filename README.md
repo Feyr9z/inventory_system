@@ -1,97 +1,73 @@
-# PT Atha Anakhatulistiwa - Inventory Management System
+# PT Atha Anakhatulistiwa — Inventory Management System
 
-Sistem Informasi Manajemen Inventoris berbasis web yang dirancang untuk mengelola persediaan barang fisik, alokasi pengeluaran metode **FIFO (First In First Out)**, audit stock opname, dokumen bukti transaksi logistik non-finansial, serta monitoring transaksi terstruktur untuk PT Atha Anakhatulistiwa.
+Web-based inventory management information system designed for physical stock tracking, **FIFO (First In, First Out)** outbound lot allocation, physical stock opname audits, print-ready non-financial logistics documents, and multi-role transaction monitoring.
 
----
+## Screenshots
 
-## Fitur Utama
+_Screenshots coming soon._
 
-- **Metode Persediaan FIFO (First In First Out)**:
-  - Setiap barang masuk membentuk lot persediaan mandiri dengan pelacakan `sisa_jumlah`.
-  - Pengeluaran barang otomatis mengonsumsi lot tertua (`ORDER BY tanggal ASC, id ASC`).
-  - Pencatatan pemakaian lot pada tabel relasi `barang_keluar_detail` untuk audit trail penuh.
-  - Penanganan race condition dengan database transaction dan pessimistic row-level locking (`lockForUpdate()`).
-- **Dashboard Multirole**:
-  - Ringkasan analitik real-time: total barang, total unit, peringatan stok minimum, mutasi masuk/keluar/opname bulanan disesuaikan menurut peran pengguna.
-- **Enhanced Filtering, Sorting & Default Terbaru**:
-  - Seluruh tabel (Master Barang, Laporan Transaksi, Posisi Stok, History Opname, Log Aktivitas, User) secara default menampilkan data **terbaru di atas**.
-  - Form pencarian kata kunci multi-kolom, filter kategori, filter status stok (*Normal/Kurang*), filter status selisih audit (*Surplus/Defisit/Sesuai*), dan sorting multi-kriteria dengan tombol reset filter dinamis.
-- **Dokumen Bukti Transaksi & Struk Logistik Non-Finansial (Print-Ready)**:
-  - **Surat Bukti Penerimaan Barang** (`IN-YYYYMMDD-XXXX`): Nomor referensi dokumen resmi, petugas penerima, vendor asal, kuantitas unit, dan identitas Lot FIFO.
-  - **Surat Jalan / Bukti Pengeluaran Barang** (`OUT-YYYYMMDD-XXXX`): Nomor referensi dokumen, penerima/tujuan, petugas pengeluar, dan **tabel rincian alokasi lot FIFO yang dikonsumsi**.
-  - **Berita Acara Stock Opname Fisik** (`OPN-YYYYMMDD-XXXX`): Dokumen rekonsiliasi audit fisik vs sistem, catatan selisih unit, dan penjelasan otomatis tindakan rekonsiliasi lot.
-  - Desain modal slip dokumen logistik profesional dengan optimasi `@media print` untuk pencetakan dokumen fisik.
-- **Fitur "Transaksi Saya" Khusus Staff**:
-  - Menu navigasi khusus staf gudang untuk melihat riwayat aktivitas operasional personal per user (`user_id = Auth::id()`).
-  - Dilengkapi statistik personal (Total Transaksi, Total Masuk, Total Keluar), filter interaktif, dan akses cepat cetak bukti transaksi personal.
-- **Manajemen Master Data & Kategori**:
-  - Pengelolaan data barang, detail lot pool FIFO aktif, riwayat konsumsi, dan kategori dengan pembagian wewenang ketat.
-- **Transaksi Stok & Audit**:
-  - **Barang Masuk**: Pencatatan unit baru, inisialisasi lot sisa, dan atribusi pengguna.
-  - **Barang Keluar**: Alokasi otomatis FIFO dengan validasi ketersediaan lot dan stok.
-  - **Stock Opname FIFO**: Rekonsiliasi fisik yang menyelaraskan stok agregat sekaligus sisa lot (surplus membuat lot baru, defisit memotong lot tertua).
-- **Laporan & Eksportir Data**:
-  - Laporan Transaksi dengan atribusi petugas input, rincian alokasi lot FIFO, dan ekspor CSV.
-  - Laporan Stok dengan pemfilteran berbasis SQL query dan ekspor CSV.
-  - History Opname dengan audit trail selisih stok (Surplus, Defisit, Sesuai).
-- **Log Aktivitas & Traceability**:
-  - Pencatatan audit trail otomatis via Eloquent Observer tanpa duplikasi log.
-- **Role-Based Access Control (RBAC)**:
-  - Pembagian hak akses terpusat berbasis PHP Enum: **Admin**, **Staff Gudang**, **Kepala Gudang**, dan **Manajemen**.
+## Features
 
----
+- **FIFO Inventory Allocation**:
+  - Every inbound entry creates an independent stock lot tracking remaining quantity (`sisa_jumlah`).
+  - Outbound transactions automatically consume the oldest available lots (`ORDER BY tanggal ASC, id ASC`) and record lot consumption in `barang_keluar_detail` for full traceability.
+  - Concurrency safety enforced with database transactions and pessimistic row-level locking (`lockForUpdate()`).
+- **Multi-Role Dashboard & RBAC**:
+  - Role-tailored analytics covering total items, total units, low-stock alerts, and monthly inbound/outbound/opname movements.
+  - Centralized PHP Enum role control for **Admin**, **Warehouse Head (Kepala Gudang)**, **Warehouse Staff**, and **Management**.
+- **Stock Transactions & Physical Stock Opname**:
+  - Inbound stock receiving, FIFO outbound issuance with lot availability validation, and physical stock opname reconciliation (surpluses create new lots; deficits deduct from oldest lots).
+- **Print-Ready Logistics Documents**:
+  - Goods Receiving Slip (`IN-YYYYMMDD-XXXX`), Outbound Delivery Slip (`OUT-YYYYMMDD-XXXX`) with FIFO lot breakdown, and Stock Opname Audit Report (`OPN-YYYYMMDD-XXXX`) styled with `@media print`.
+- **Personal Staff Transaction History ("My Transactions")**:
+  - Dedicated view for warehouse staff to track personal operational activity, summary stats, filters, and document reprints.
+- **Reports, CSV Export & Activity Logs**:
+  - Filterable and sortable tables (newest-first by default) across master items, stock positions, transactions, opname history, and activity logs, with CSV export and automatic Eloquent Observer audit logging.
 
-## Peran Pengguna & Hak Akses
+### Role Permissions Overview
 
-| Fitur / Modul | Admin | Kepala Gudang | Staff Gudang | Manajemen |
+| Module | Admin | Warehouse Head | Warehouse Staff | Management |
 |---|:---:|:---:|:---:|:---:|
-| **Dashboard** | Full | Full Pengawasan | Operasional | Monitoring |
-| **Daftar & Detail Lot FIFO** | Full | Full | Lihat Saja | Lihat Saja |
-| **Tambah / Edit Barang** | Ya | Ya | Tidak | Tidak |
-| **Hapus Barang** | Ya | Tidak | Tidak | Tidak |
-| **Kelola Kategori** | Ya | Ya | Tidak | Tidak |
-| **Kelola Pengguna (User)** | Ya | Tidak | Tidak | Tidak |
-| **Input Barang Masuk** | Ya | Tidak | Ya | Tidak |
-| **Input Barang Keluar (FIFO)** | Ya | Tidak | Ya | Tidak |
-| **Transaksi Saya (Personal)** | Ya | Tidak | Ya | Tidak |
-| **Input Stock Opname** | Ya | Ya | Tidak | Tidak |
-| **Riwayat & Audit Opname** | Ya | Ya | Tidak | Ya |
-| **Laporan Transaksi & Stok** | Ya | Ya | Tidak | Ya |
-| **Lihat & Cetak Bukti/Struk** | Ya | Ya | Ya (Personal) | Ya |
-| **Ekspor CSV** | Ya | Ya | Tidak | Ya |
-| **Log Aktivitas** | Ya | Ya | Tidak | Ya |
+| Dashboard | Full | Supervision | Operational | Monitoring |
+| Master Items & FIFO Lots | Full | Full (no delete) | Read-only | Read-only |
+| Categories | Full | Full | — | — |
+| User Management | Full | — | — | — |
+| Inbound & Outbound (FIFO) | Full | — | Full | — |
+| Personal Transactions | Full | — | Full | — |
+| Stock Opname Input | Full | Full | — | — |
+| Reports, Audit & CSV Export | Full | Full | — | Full |
+| Print Transaction Slips | Full | Full | Own only | Full |
+| Activity Logs | Full | Full | — | Full |
 
----
+## Tech Stack
 
-## Persyaratan Sistem (Prerequisites)
+- **Backend**: PHP 8.3+, Laravel 13, Blade
+- **Frontend**: Tailwind CSS v4, Vite
+- **Database**: PostgreSQL 12+ (or SQLite for local testing)
+- **Testing**: PHPUnit
 
-- **PHP**: 8.2 atau lebih baru (dengan ekstensi `pdo_pgsql` / `pdo_sqlite`)
-- **Database**: PostgreSQL 12+ (atau SQLite untuk lokal/testing)
-- **Composer**: PHP Dependency Manager
-- **Node.js & npm**: Asset Bundler (Vite + Tailwind CSS v4)
-- **Git**: Version Control System
+## Getting Started
 
----
+### Prerequisites
+- PHP 8.3+ (with `pdo_pgsql` or `pdo_sqlite` extension)
+- PostgreSQL 12+
+- Composer
+- Node.js & npm
 
-## Panduan Instalasi
-
-### 1. Clone Repository
+### 1. Clone and install dependencies
 ```bash
 git clone https://github.com/Feyr9z/inventory_system.git
 cd inventory_system
-```
-
-### 2. Install Dependency PHP
-```bash
 composer install
+npm install
 ```
 
-### 3. Konfigurasi Environment
-Salin file environment template:
+### 2. Configure environment and database
 ```bash
 cp .env.example .env
+php artisan key:generate
 ```
-Atur kredensial database PostgreSQL di file `.env`:
+Create a PostgreSQL database named `inventory_db`, then update `.env`:
 ```env
 DB_CONNECTION=pgsql
 DB_HOST=127.0.0.1
@@ -101,52 +77,32 @@ DB_USERNAME=postgres
 DB_PASSWORD=your_password
 ```
 
-### 4. Generate Application Key
+### 3. Run migrations, seeders, and build assets
 ```bash
-php artisan key:generate
-```
-
-### 5. Migration & Database Seeding
-Jalankan migrasi tabel dan pengisian data master awal beserta lot FIFO:
-```bash
-php artisan migrate:fresh --seed
-```
-
-### 6. Install Node Dependency & Compile Assets
-```bash
-npm install
+php artisan migrate --seed
 npm run build
 ```
 
----
-
-## Menjalankan Aplikasi & Automated Tests
-
-### Development Server
+### 4. Run the application & tests
 ```bash
 php artisan serve
 ```
-Akses melalui browser di: `http://127.0.0.1:8000`
+Open `http://127.0.0.1:8000`.
 
-### Menjalankan Automated Test Suite
+To run the automated test suite:
 ```bash
 php artisan test
 ```
-*Status: 30 Tests, 147 Assertions — 100% Passed.*
 
----
-
-## Kredensial Pengujian (Seeding Accounts)
+## Default Demo Credentials (from `UserSeeder`)
 
 | Role | Email | Password |
 |---|---|---|
-| **Admin** | `admin@inventory.test` | `password` |
-| **Kepala Gudang** | `kepala@inventory.test` | `password` |
-| **Staff** | `staff@inventory.test` | `password` |
-| **Management** | `management@inventory.test` | `password` |
+| Admin | `admin@inventory.test` | `password` |
+| Warehouse Head | `kepala@inventory.test` | `password` |
+| Warehouse Staff | `staff@inventory.test` | `password` |
+| Management | `management@inventory.test` | `password` |
 
 ---
 
-## Lisensi & Hak Cipta
-
-Sistem Manajemen Inventoris ini dikembangkan untuk PT Atha Anakhatulistiwa. Hak Cipta © 2026.
+Built by Muhammad Arief Prasmari — https://prasmari.my.id

@@ -30,3 +30,5 @@ Thumbs.db
 DATABASE_OPTIMIZATIONS.php
 IMPLEMENTATION_GUIDE.php
 cookies.txt
+/inventory_db
+*.sqlite
